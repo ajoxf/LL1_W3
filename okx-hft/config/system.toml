@@ -1,0 +1,37 @@
+# OKX HFT system configuration.
+# Milestone 1 ships the schema; later milestones consume these sections.
+
+[endpoints]
+rest_base   = "https://www.okx.com"
+ws_public   = "wss://ws.okx.com:8443/ws/v5/public"
+ws_private  = "wss://ws.okx.com:8443/ws/v5/private"
+ws_business = "wss://ws.okx.com:8443/ws/v5/business"
+
+[instruments]
+inst_ids = ["BTC-USDT-SWAP", "ETH-USDT-SWAP"]
+
+[risk]
+# Integer/ratio knobs; no floats on the hot path.
+max_position_contracts = 100
+max_open_orders        = 20
+max_leverage           = 5
+daily_loss_kill_usd    = 500
+price_band_bps         = 200   # reject orders > 2% from mark
+
+[rate_limits]
+# Token buckets sized to OKX documented limits (verify against live docs).
+order_per_2s_per_inst   = 60
+amend_per_2s_per_inst   = 60
+cancel_per_2s_per_inst  = 60
+
+[strategy.market_making]
+quote_ticks_inside   = 1
+inventory_skew_ticks = 4   # max skew at full position
+imbalance_skew_ticks = 3   # max skew from order-flow imbalance
+quote_ttl_ms         = 500
+spread_too_wide_ticks = 50
+
+[runtime]
+feed_core     = 2
+strategy_core = 3
+huge_pages    = true

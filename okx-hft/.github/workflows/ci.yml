@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { cc: gcc-13, cxx: g++-13 }
+          - { cc: clang-18, cxx: clang++-18 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        # Portable build for CI runners (no -march=native).
+        run: cmake -S okx-hft -B build -DCMAKE_BUILD_TYPE=Release -DOKX_ENABLE_NATIVE=OFF
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        san: [address, thread, undefined]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >
+          cmake -S okx-hft -B build
+          -DOKX_SANITIZER=${{ matrix.san }}
+          -DOKX_ENABLE_NATIVE=OFF
+          -DOKX_BUILD_BENCHMARKS=OFF
+      - name: Build tests
+        run: cmake --build build -j --target okx_tests
+      - name: Run tests
+        run: ./build/tests/okx_tests
